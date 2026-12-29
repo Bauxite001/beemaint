@@ -1,0 +1,313 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-plaster: #e4e1db;
+  --color-spruce: #14302e;
+  --color-eucalyptus: #a9b8a8;
+  --color-cedar: #8a3f1d;
+  --color-danger: #8f1d1d;
+  --font-display: var(--font-mona), Arial, sans-serif;
+  --font-text: var(--font-newsreader), Georgia, serif;
+  --ease-wall: cubic-bezier(0.76, 0, 0.18, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-plaster);
+    color: var(--color-spruce);
+    scrollbar-gutter: stable;
+  }
+  body {
+    font-family: var(--font-text);
+    font-size: 1.1875rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-spruce);
+    color: var(--color-plaster);
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Headlines. --w is the letter width: 75% is a closed room, 125% an open one. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 350;
+    font-stretch: var(--w, 118%);
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  .page {
+    padding-inline: clamp(1.25rem, 2.8vw, 3.5rem);
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.25rem;
+    padding: 0.5rem 1.625rem;
+    background: var(--color-spruce);
+    color: var(--color-plaster);
+    text-align: center;
+    transition: background-color 0.25s;
+  }
+  .button:hover {
+    background: #23504c;
+  }
+  .button-enquire {
+    background: var(--color-cedar);
+    color: var(--color-white);
+  }
+  .button-enquire:hover {
+    background: #6f3116;
+  }
+  .button-light {
+    background: var(--color-plaster);
+    color: var(--color-spruce);
+  }
+  .button-light:hover {
+    background: var(--color-white);
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* ---------- Two rooms and the wall between them ---------- */
+.hero {
+  --split: 56;
+  --wall: 10px;
+  position: relative;
+  height: 100svh;
+  min-height: 38rem;
+  overflow: hidden;
+}
+.hero-left,
+.hero-right {
+  position: absolute;
+  overflow: hidden;
+}
+.hero-left {
+  inset: 0 0 auto 0;
+  height: calc(var(--split) * 1%);
+}
+.hero-right {
+  inset: calc(var(--split) * 1% + var(--wall)) 0 0 0;
+  color: var(--color-plaster);
+}
+.hero-wall {
+  display: none;
+}
+.hero-word {
+  font-size: min(31vw, 17svh);
+  line-height: 0.95;
+  white-space: nowrap;
+}
+.hero-left .hero-word {
+  --w: 125%;
+}
+.hero-right .hero-word {
+  --w: 125%;
+}
+@media (min-width: 64rem) {
+  .hero {
+    --split: 62;
+    --wall: 14px;
+    /* 0 when the left room is at its smallest, 1 at its largest */
+    --open: clamp(0, (var(--split) - 30) / 40, 1);
+  }
+  .hero-left {
+    inset: 0 auto 0 0;
+    width: calc(var(--split) * 1%);
+    height: auto;
+  }
+  .hero-right {
+    inset: 0 0 0 calc(var(--split) * 1% + var(--wall));
+  }
+  .hero-wall {
+    display: block;
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--split) * 1%);
+    width: var(--wall);
+    background: var(--color-plaster);
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .hero-wall::before {
+    content: "";
+    position: absolute;
+    inset: 0 -16px;
+  }
+  .hero-wall::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 28px);
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 56px;
+    background: var(--color-spruce);
+    transition: height 0.4s var(--ease-wall), top 0.4s var(--ease-wall);
+  }
+  .hero-wall:hover::after,
+  .hero-wall:focus-visible::after {
+    top: calc(50% - 60px);
+    height: 120px;
+  }
+  .hero-wall:focus-visible {
+    outline: 2px solid var(--color-spruce);
+    outline-offset: -2px;
+  }
+  .hero-word {
+    font-size: min(14.2vw, 34svh);
+  }
+  .hero-left .hero-word {
+    --w: calc(75% + var(--open) * 50%);
+  }
+  .hero-right .hero-word {
+    --w: calc(125% - var(--open) * 50%);
+  }
+}
+
+/* ---------- Opening ---------- */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  color: var(--color-spruce);
+  background: var(--color-plaster);
+  /* If scripts never start, the wall still opens by itself. */
+  animation: opening-failsafe 0.5s 6s forwards;
+}
+.opening[data-ready] {
+  background: none;
+  animation: none;
+}
+.opening-panel {
+  position: absolute;
+  inset-block: 0;
+  background: var(--color-plaster);
+}
+.opening-name {
+  position: relative;
+  width: min(82vw, 61rem);
+  overflow: visible;
+  fill: currentColor;
+}
+@media (min-width: 64rem) {
+  .opening-name {
+    width: min(66vw, 61rem);
+  }
+}
+html[data-opened] .opening {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening {
+    display: none;
+  }
+}
+@keyframes opening-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ---------- Layers of one room ---------- */
+.layer-photo {
+  clip-path: inset(0 0 0 100%);
+  transition: clip-path 0.7s var(--ease-wall);
+}
+.layer-photo[data-state="past"] {
+  clip-path: inset(0 0 0 0);
+}
+.layer-photo[data-state="current"] {
+  clip-path: inset(0 0 0 0);
+}
+.layer-word {
+  --w: 75%;
+  transition: font-stretch 0.6s var(--ease-wall), font-size 0.6s var(--ease-wall), color 0.3s;
+}
+.layer-word[aria-pressed="true"] {
+  --w: 125%;
+}
+.layer-note {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.6s var(--ease-wall), opacity 0.4s;
+}
+.layer-note[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Service names open when you point at them. */
+.service-name {
+  --w: 82%;
+  transition: font-stretch 0.5s var(--ease-wall);
+}
+.service-row[data-active="true"] .service-name {
+  --w: 122%;
+}
+
+/* Project titles open a little on hover. */
+.room-title {
+  --w: 100%;
+  transition: font-stretch 0.5s var(--ease-wall);
+}
+a:hover .room-title,
+a:focus-visible .room-title {
+  --w: 125%;
+}
+
+.snap-row {
+  scrollbar-width: none;
+}
+.snap-row::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Lenis smooth scrolling */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
